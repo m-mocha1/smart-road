@@ -6,6 +6,7 @@ use std::collections::HashSet;
 pub fn draw_intersection(
     canvas: &mut sdl2::render::Canvas<sdl2::video::Window>,
     syrat: &Vec<Syara>,
+    reserved: &HashSet<(usize, usize)>,
 ) -> Result<(), String> {
     const SCREEN_SIZE: u32 = 1000;
     const LANE: u32 = 47;
@@ -33,12 +34,12 @@ pub fn draw_intersection(
     // Lane markings - optional: yellow/white lines
     canvas.set_draw_color(Color::RGB(255, 255, 0));
     let occupied = build_occupancy_set(&syrat);
-    const GRID_ROWS: i32 = 6;
-    const GRID_COLS: i32 = 6;
-    let grid_w = GRID_COLS * LANE as i32; // 94
-    let grid_h = GRID_ROWS * LANE as i32; // 94
-    let origin_x = mid - grid_w / 2; // 453
-    let origin_y = mid - grid_h / 2; // 453
+    const GRID_ROWS: i32 = 18;
+    const GRID_COLS: i32 = 18;
+    let grid_w = GRID_COLS * LANE as i32;
+    let grid_h = GRID_ROWS * LANE as i32;
+    let origin_x = mid - grid_w / 2;
+    let origin_y = mid - grid_h / 2;
     canvas.set_draw_color(Color::RGB(128, 0, 128)); // purple
     for row in 0..GRID_ROWS {
         for col in 0..GRID_COLS {
@@ -49,7 +50,11 @@ pub fn draw_intersection(
             canvas.set_draw_color(Color::RGB(128, 0, 128));
             canvas.draw_rect(Rect::new(x, y, LANE, LANE))?;
 
-            // Fill if occupied
+            if reserved.contains(&(row as usize, col as usize)) {
+                canvas.set_draw_color(Color::RGBA(255, 0, 0, 96)); // red
+                canvas.fill_rect(Rect::new(x, y, LANE, LANE))?;
+            }
+
             if occupied.contains(&(row as usize, col as usize)) {
                 canvas.set_draw_color(Color::RGBA(128, 0, 128, 96));
                 canvas.fill_rect(Rect::new(x, y, LANE, LANE))?;
@@ -57,7 +62,7 @@ pub fn draw_intersection(
         }
     }
     for i in 0..7 {
-        // Vertical markings
+        // vertical
         let offset = i * LANE;
         if i == 0 || i == 6 {
             canvas.fill_rect(Rect::new(
@@ -97,7 +102,7 @@ pub fn draw_intersection(
             ))?;
         }
 
-        // Horizontal markings
+        // horizon
         if i == 0 || i == 6 {
             canvas.fill_rect(Rect::new(
                 0,
@@ -123,29 +128,30 @@ pub fn draw_intersection(
 
     Ok(())
 }
-fn build_occupancy_set(cars: &[Syara]) -> HashSet<(usize, usize)> {
+pub fn build_occupancy_set(cars: &[Syara]) -> HashSet<(usize, usize)> {
     let mut s = HashSet::new();
     for car in cars {
-        if let Some(cell) = grid_cell(car.position) {
+        let car_center = (car.position.0 + 40.0, car.position.1 + 40.0);
+        if let Some(cell) = grid_cell(car_center) {
             s.insert(cell);
         }
     }
     s
 }
-fn grid_cell(pos: (f32, f32)) -> Option<(usize, usize)> {
+pub fn grid_cell(pos: (f32, f32)) -> Option<(usize, usize)> {
     const SCREEN: u32 = 1000;
     const LANE: u32 = 47;
-    const GRID_ROWS: usize = 7;
-    const GRID_COLS: usize = 7;
+    const GRID_ROWS: usize = 18;
+    const GRID_COLS: usize = 18;
 
     let mid = (SCREEN / 2) as i32;
-    let grid_w = GRID_COLS as i32 * LANE as i32;
-    let grid_h = GRID_ROWS as i32 * LANE as i32;
+    let grid_w = (GRID_COLS as u32 * LANE) as i32;
+    let grid_h = (GRID_ROWS as u32 * LANE) as i32;
     let origin_x = mid - grid_w / 2;
     let origin_y = mid - grid_h / 2;
 
-    let x = pos.0 as i32;
-    let y = pos.1 as i32;
+    let x = pos.0.round() as i32;
+    let y = pos.1.round() as i32;
 
     if x < origin_x || x >= origin_x + grid_w || y < origin_y || y >= origin_y + grid_h {
         return None;
@@ -153,5 +159,10 @@ fn grid_cell(pos: (f32, f32)) -> Option<(usize, usize)> {
 
     let col = ((x - origin_x) / LANE as i32) as usize;
     let row = ((y - origin_y) / LANE as i32) as usize;
-    Some((row, col))
+
+    if row < GRID_ROWS && col < GRID_COLS {
+        Some((row, col))
+    } else {
+        None
+    }
 }
