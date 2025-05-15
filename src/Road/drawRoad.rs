@@ -25,7 +25,7 @@ pub fn open_window() -> Result<(), String> {
     let mut  car_count = 0;
     let mut max_speed = 100.0;
     let mut min_speed = 20.0;
-
+    let mut near_miss = 5;
     let sdl_context = sdl2::init().map_err(|e| e.to_string())?;
     println!("SDL2 initialized successfully!");
     let video_subsystem = sdl_context.video()?;
@@ -190,8 +190,8 @@ pub fn open_window() -> Result<(), String> {
         for car in &mut syarat {
 
 
-            let look = if let Some(cell) = grid_cell((car.position.0+25.0, car.position.1+25.0)) {
-        if is_inside(cell) {2 } else { add_look((car.position.0+25.0,car.position.1+25.0),car) }
+            let look = if let Some(cell) = grid_cell((car.position.0+ 25.0, car.position.1+ 25.0)) {
+        if is_inside(cell) {2 } else { add_look((car.position.0+25.0,car.position.1 + 25.0),car) }
     } else {
        add_look((car.position.0+25.0,car.position.1+25.0),car)
     };
@@ -209,8 +209,8 @@ pub fn open_window() -> Result<(), String> {
 
             match dist_to_block {
                 Some(d) if d <= look => {
-                    car.speed = (car.speed -95.0 * dt).max(5.0);
-                }
+                    car.speed = (car.speed - 95.0 * dt).max(5.0);
+                }   
                 _ => {
                     car.speed = (car.speed + 80.0 * dt).min(100.0);
                     for &cell in path.iter().take(look) {
@@ -244,6 +244,7 @@ pub fn open_window() -> Result<(), String> {
                 format!("Cars: {}", car_count),
                 format!("max Speed: {:.1} km/h", max_speed),
                 format!("max Speed: {:.1} km/h", min_speed),
+                format!("near miss {} ", near_miss),
             ];
 
             // render each line
