@@ -50,7 +50,6 @@ pub fn open_window() -> Result<(), String> {
     let mut last_spawn_time = Instant::now() - Duration::from_secs(7); // So the first keypress works
 
     'running: loop {
-        println!("{}",syarat.len());
         for event in event_pump.poll_iter() {
             match event {
                 //if window closed
@@ -153,9 +152,20 @@ pub fn open_window() -> Result<(), String> {
         let dt = 1.0 / 60.0;
 
         let mut reserved = HashSet::new();
+        // reserved.insert((11,12));
+        
         let occupied = build_occupancy_set(&syarat);
         for car in &mut syarat {
-            let look = add_look((car.position.0 + 25.0, car.position.1 + 25.0), car);
+
+
+            let look = if let Some(cell) = grid_cell((car.position.0+25.0, car.position.1+25.0)) {
+        if is_inside(cell) {2 } else { add_look((car.position.0+25.0,car.position.1+25.0),car) }
+    } else {
+       add_look((car.position.0+25.0,car.position.1+25.0),car)
+    };
+
+
+                // println!("look {}, speed {}" ,look,car.speed);
             if let Some(curr) = grid_cell((car.position.0 + 25.0, car.position.1 + 25.0)) {
                 reserved.insert(curr);
             }
@@ -167,7 +177,7 @@ pub fn open_window() -> Result<(), String> {
 
             match dist_to_block {
                 Some(d) if d <= look => {
-                    car.speed = (car.speed - 100.0 * dt).max(20.0);
+                    car.speed = (car.speed -95.0 * dt).max(5.0);
                 }
                 _ => {
                     car.speed = (car.speed + 80.0 * dt).min(100.0);
@@ -239,11 +249,11 @@ fn predict_path(car: &mut Syara, max_cells: usize) -> Vec<(usize, usize)> {
     let mut path = Vec::new();
     let mut seen = HashSet::new();
 
-    let step_size = 0.5;
+    let step_size =1.0;
     let mut distance = 0.0;
 
     // start at the car’s center
-    let mut x = car.position.0 + 20.0;
+    let mut x = car.position.0 + 25.0;
     let mut y = car.position.1 + 25.0;
     // mark current cell as seen so it's not pushed
     if let Some(curr) = grid_cell((x, y)) {
@@ -303,6 +313,7 @@ pub fn detect_turn(pos: (f32, f32), dir: Direction, lane: Lane) -> Direction {
 }
 pub fn turn_now(pos: (f32, f32), dir: Direction, lane: Lane) -> Direction {
     if let Some((row, col)) = grid_cell(pos) {
+        // println!("row {} , col {}", row,col);
         match (dir, lane, row, col) {
             (Direction::Going_up, Lane::Left, 10, 11) => Direction::Going_left,
             (Direction::Going_up, Lane::Right, 13, 13) => Direction::Going_right,
@@ -320,7 +331,7 @@ pub fn turn_now(pos: (f32, f32), dir: Direction, lane: Lane) -> Direction {
 }
 pub fn add_look(pos: (f32, f32), car: &mut Syara) -> usize {
     if car.extLook {
-        return 6;
+        return 5;
     }
     match grid_cell(pos) {
         Some((row, col)) => match (row, col) {
@@ -337,10 +348,14 @@ pub fn add_look(pos: (f32, f32), car: &mut Syara) -> usize {
             | (17, 12)
             | (17, 11) => {
                 car.extLook = true;
-                10
+              (car.speed / 100.0 * 4.0).ceil()as usize
             }
             _ => 2,
         },
         None => 2,
     }
+}
+fn is_inside((row, col): (usize,usize)) -> bool {
+    // update these to your actual center‐cells
+    (row >= 8 && row <= 13) && (col >= 8 && col <= 13)
 }
