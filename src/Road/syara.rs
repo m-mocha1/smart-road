@@ -69,7 +69,7 @@ impl Syara {
         }
         let x = self.position.0 + 40.0;
         let y = self.position.1 + 40.0;
-        if !self.turne {
+        if !self.turned {
             let new = turn_now((x, y), self.direction, self.lane);
             if new != self.direction {
                 self.turned = true;
