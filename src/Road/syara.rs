@@ -3,6 +3,7 @@ use crate::Road::drawRoad::turn_now;
 use crate::Road::mafr2::build_occupancy_set;
 use crate::Road::mafr2::grid_cell;
 use sdl2::render::Texture;
+
 #[derive(Debug, PartialEq, PartialOrd)]
 pub struct Syara {
     // hada syara
@@ -14,7 +15,6 @@ pub struct Syara {
     pub pri: bool,
     pub extLook: bool,
 }
-
 pub struct CarTextures<'a> {
     pub left: Texture<'a>,
     pub right: Texture<'a>,

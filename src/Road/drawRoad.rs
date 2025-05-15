@@ -5,22 +5,37 @@ use crate::Road::mafr2::grid_cell;
 use rand::prelude::*;
 use rand::seq::SliceRandom;
 use sdl2::keyboard::Keycode;
+use sdl2::pixels::Color;
 use sdl2::{event::Event, image::LoadTexture};
 use std::collections::HashSet;
 use std::env;
+use std::path;
 use std::time::{Duration, Instant};
-
+use sdl2::ttf::Sdl2TtfContext;
 use super::syara::{CarTextures, Direction, Lane, Syara};
+use sdl2::rect::Rect;
 use crate::Road::mafr2::draw_intersection;
+
+
 
 pub fn open_window() -> Result<(), String> {
     let mut r = false;
     let mut v = false;
+    let mut pf = env::current_dir().unwrap();
+    let mut  car_count = 0;
+    let mut max_speed = 100.0;
+    let mut min_speed = 20.0;
 
     let sdl_context = sdl2::init().map_err(|e| e.to_string())?;
     println!("SDL2 initialized successfully!");
     let video_subsystem = sdl_context.video()?;
+  let ttf_context = sdl2::ttf::init().map_err(|e| e.to_string())?;
+        pf.push("img/Roboto-Regular.ttf");
+     let font = ttf_context
+        .load_font(pf, 24)   // <-- make sure this path is correct
 
+        .map_err(|e| e.to_string())?;
+    
     let window = video_subsystem
         .window("Smart Intersection", 1000, 1000)
         // .position(2500, 10)
@@ -48,7 +63,7 @@ pub fn open_window() -> Result<(), String> {
     let mut event_pump = sdl_context.event_pump()?;
     let mut syarat: Vec<Syara> = Vec::new();
     let mut last_spawn_time = Instant::now() - Duration::from_secs(7); // So the first keypress works
-
+    let mut stats = false;
     'running: loop {
         for event in event_pump.poll_iter() {
             match event {
@@ -59,7 +74,12 @@ pub fn open_window() -> Result<(), String> {
                     keycode: Some(Keycode::Escape),
                     ..
                 } => {
-                    syarat.clear();
+                    if !stats{
+                        stats = true;
+                        r = false;
+                    }else{
+                        stats = false;
+                    }
                 }
 
                 //make syaratSv
@@ -74,6 +94,7 @@ pub fn open_window() -> Result<(), String> {
                         let syara = Syara::new(mok3, dir, mslk, 100.0, false);
                         syarat.push(syara);
                         last_spawn_time = now;
+                        car_count +=1;
                     }
                 }
                 Event::KeyDown {
@@ -87,6 +108,9 @@ pub fn open_window() -> Result<(), String> {
                         let syara = Syara::new(mok3, dir, mslk, 100.0, false);
                         syarat.push(syara);
                         last_spawn_time = now;
+                                             car_count +=1;
+
+
                     }
                 }
                 Event::KeyDown {
@@ -100,6 +124,8 @@ pub fn open_window() -> Result<(), String> {
                         let syara = Syara::new(mok3, dir, mslk, 100.0, false);
                         syarat.push(syara);
                         last_spawn_time = now;
+                                              car_count +=1;
+
                     }
                 }
                 Event::KeyDown {
@@ -113,6 +139,9 @@ pub fn open_window() -> Result<(), String> {
                         let syara = Syara::new(mok3, dir, mslk, 100.0, false);
                         syarat.push(syara);
                         last_spawn_time = now;
+                                               car_count +=1;
+
+
                     }
                 }
                 Event::KeyDown {
@@ -139,6 +168,7 @@ pub fn open_window() -> Result<(), String> {
                 _ => {}
             }
         }
+      
         if r { 
             let now = Instant::now();
             if now.duration_since(last_spawn_time) >= Duration::from_millis(500) &&  syarat.len() <= 12 {
@@ -147,6 +177,8 @@ pub fn open_window() -> Result<(), String> {
                 let syara = Syara::new(mok3, dir, mslk, 100.0, false);
                 syarat.push(syara);
                 last_spawn_time = now;
+                        car_count += 1 ;
+
             }
         }
         let dt = 1.0 / 60.0;
@@ -186,8 +218,9 @@ pub fn open_window() -> Result<(), String> {
                     }
                 }
             }
-
-            car.update_position(dt);
+            if !stats{
+                car.update_position(dt);
+            }
         }
         syarat.retain(|car| {
             let center = (car.position.0 + 25.0, car.position.1 + 25.0);
@@ -197,6 +230,42 @@ pub fn open_window() -> Result<(), String> {
         draw_intersection(&mut canvas, &syarat, &reserved, v)?;
         for car in &syarat {
             car.render(&mut canvas, &soar);
+        }
+     if stats {
+            // draw white stats box
+            canvas
+                .set_draw_color(Color::BLACK);
+            canvas
+                .fill_rect(Rect::new(300, 400, 400, 200))
+                .map_err(|e| e.to_string())?;
+
+            // prepare lines
+            let stats_lines = vec![
+                format!("Cars: {}", car_count),
+                format!("max Speed: {:.1} km/h", max_speed),
+                format!("max Speed: {:.1} km/h", min_speed),
+            ];
+
+            // render each line
+            for (i, line) in stats_lines.iter().enumerate() {
+                let surface = font
+                    .render(line)
+                    .blended(Color::WHITE)
+                    .map_err(|e| e.to_string())?;
+                let texture = texture_creator
+                    .create_texture_from_surface(&surface)
+                    .map_err(|e| e.to_string())?;
+
+                let dst = Rect::new(
+                    310,
+                    410 + (i as i32) * 40,
+                    surface.width(),
+                    surface.height(),
+                );
+                canvas
+                    .copy(&texture, None, Some(dst))
+                    .map_err(|e| e.to_string())?;
+            }
         }
 
         canvas.present();
