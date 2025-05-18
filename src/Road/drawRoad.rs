@@ -5,6 +5,7 @@ use crate::Road::mafr2::grid_cell;
 use rand::prelude::*;
 use rand::seq::SliceRandom;
 use sdl2::keyboard::Keycode;
+use sdl2::libc::SOCKET;
 use sdl2::pixels::Color;
 use sdl2::{event::Event, image::LoadTexture};
 use std::collections::HashSet;
@@ -24,7 +25,7 @@ pub fn open_window() -> Result<(), String> {
     let mut pf = env::current_dir().unwrap();
     let mut  car_count = 0;
     let mut max_speed = 100.0;
-    let mut min_speed = 20.0;
+    let mut min_speed  =5.0;
     let mut near_miss = 5;
     let sdl_context = sdl2::init().map_err(|e| e.to_string())?;
     println!("SDL2 initialized successfully!");
@@ -184,20 +185,22 @@ pub fn open_window() -> Result<(), String> {
         let dt = 1.0 / 60.0;
 
         let mut reserved = HashSet::new();
-        // reserved.insert((11,12));
-        
-        let occupied = build_occupancy_set(&syarat);
+
+
+       
+        let occupied = build_occupancy_set( &syarat);
         for car in &mut syarat {
 
 
+
             let look = if let Some(cell) = grid_cell((car.position.0+ 25.0, car.position.1+ 25.0)) {
-        if is_inside(cell) {2 } else { add_look((car.position.0+25.0,car.position.1 + 25.0),car) }
-    } else {
-       add_look((car.position.0+25.0,car.position.1+25.0),car)
-    };
+                if is_inside(cell) { 2 } else { add_look((car.position.0+25.0,car.position.1 + 25.0),car) }
+              } else {
+              add_look((car.position.0+25.0,car.position.1+25.0),car)
+               };
 
 
-                // println!("look {}, speed {}" ,look,car.speed);
+                // println!("look {}, speed {}" ,look,car.speed);\
             if let Some(curr) = grid_cell((car.position.0 + 25.0, car.position.1 + 25.0)) {
                 reserved.insert(curr);
             }
@@ -243,7 +246,7 @@ pub fn open_window() -> Result<(), String> {
             let stats_lines = vec![
                 format!("Cars: {}", car_count),
                 format!("max Speed: {:.1} km/h", max_speed),
-                format!("max Speed: {:.1} km/h", min_speed),
+                format!("min Speed: {:.1} km/h", min_speed),
                 format!("near miss {} ", near_miss),
             ];
 
@@ -332,7 +335,7 @@ fn predict_path(car: &mut Syara, max_cells: usize) -> Vec<(usize, usize)> {
 
     let mut turned = false;
     let mut dir = car.direction;
-    while path.len() < max_cells && distance < 300.0 {
+    while path.len() < max_cells && distance < 550.0 {
         if !turned && !car.turned {
             let new_dir = detect_turn((x, y), dir, car.lane);
             if new_dir != dir {
@@ -343,6 +346,7 @@ fn predict_path(car: &mut Syara, max_cells: usize) -> Vec<(usize, usize)> {
 
         // move one step
         let (dx, dy) = match dir {
+            //                      x       y
             Direction::Going_up => (0.0, -step_size),
             Direction::Going_down => (0.0, step_size),
             Direction::Going_left => (-step_size, 0.0),
@@ -426,6 +430,5 @@ pub fn add_look(pos: (f32, f32), car: &mut Syara) -> usize {
     }
 }
 fn is_inside((row, col): (usize,usize)) -> bool {
-    // update these to your actual center‐cells
     (row >= 8 && row <= 13) && (col >= 8 && col <= 13)
 }
